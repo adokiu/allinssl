@@ -114,13 +114,15 @@ export const useWorkflowStore = defineStore('workflow-store', () => {
 	 * @param {number} id - 工作流ID
 	 * @returns {Promise<boolean>} 是否执行成功
 	 */
-	const executeExistingWorkflow = async (id: string) => {
+	const executeExistingWorkflow = async (id: string): Promise<boolean> => {
 		try {
 			const { message, fetch } = executeWorkflow({ id })
 			message.value = true
-			await fetch()
+			const result = await fetch()
+			return Boolean(result?.status)
 		} catch (error) {
 			handleError(error).default($t('t_13_1745457487555'))
+			return false
 		}
 	}
 

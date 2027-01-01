@@ -122,7 +122,7 @@ func RequestSafeLineWaf(data *map[string]any, method, providerID, requestUrl str
 }
 
 func GetSafeLineWafSiteList(page int, pageSize int, siteName string, providerId string) ([]any, error) {
-	requestUrl := fmt.Sprintf("api/open/site?page=%d&page_size=%d&site=%s", page, pageSize, siteName)
+	requestUrl := safeLineSiteListURL(page, pageSize, siteName)
 	response, err := RequestSafeLineWaf(&map[string]any{}, "GET", providerId, requestUrl)
 	if err != nil {
 		return nil, err
@@ -136,6 +136,14 @@ func GetSafeLineWafSiteList(page int, pageSize int, siteName string, providerId 
 		return nil, fmt.Errorf("雷池WAF站点列表响应格式错误")
 	}
 	return sites, nil
+}
+
+func safeLineSiteListURL(page int, pageSize int, siteName string) string {
+	query := url.Values{}
+	query.Set("page", strconv.Itoa(page))
+	query.Set("page_size", strconv.Itoa(pageSize))
+	query.Set("site", siteName)
+	return "api/open/site?" + query.Encode()
 }
 
 func matchSafeLineSiteByColumn(siteList []any, column string, keyword string) (siteInfo map[string]any) {

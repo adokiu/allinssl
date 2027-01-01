@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"database/sql"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,24 @@ import (
 
 	_ "modernc.org/sqlite"
 )
+
+func TestSafeLineSiteListURLEncodesSiteName(t *testing.T) {
+	const siteName = "测试 站点 & 1+1"
+	rawURL := safeLineSiteListURL(2, 100, siteName)
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := parsed.Query().Get("site"); got != siteName {
+		t.Fatalf("site query = %q, want %q", got, siteName)
+	}
+	if parsed.Query().Get("page") != "2" || parsed.Query().Get("page_size") != "100" {
+		t.Fatalf("unexpected pagination query: %s", rawURL)
+	}
+	if strings.Contains(rawURL, " ") {
+		t.Fatalf("URL contains an unescaped space: %s", rawURL)
+	}
+}
 
 func prepareUnreachableAccess(t *testing.T) {
 	t.Helper()

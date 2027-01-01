@@ -40,10 +40,10 @@ func GetList(search string, p, limit int64) ([]map[string]any, int, error) {
 	}
 	if search != "" {
 		count, err = s.Where("name like ? or type like ?", []interface{}{"%" + search + "%", "%" + search + "%"}).Count()
-		data, err = s.Where("name like ? or type like ?", []interface{}{"%" + search + "%", "%" + search + "%"}).Order("update_time", "desc").Limit(limits).Select()
+		data, err = s.Where("name like ? or type like ?", []interface{}{"%" + search + "%", "%" + search + "%"}).Order("id", "asc").Limit(limits).Select()
 	} else {
 		count, err = s.Count()
-		data, err = s.Order("update_time", "desc").Limit(limits).Select()
+		data, err = s.Order("id", "asc").Limit(limits).Select()
 	}
 
 	if err != nil {

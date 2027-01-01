@@ -1,4 +1,5 @@
-import { NSwitch, NTag, NButton, NSpace, NFlex, NText, NFormItem, NSelect } from 'naive-ui'
+import { NSwitch, NTag, NButton, NSpace, NFlex, NText, NFormItem, NSelect, NIcon } from 'naive-ui'
+import { LoadingOutlined } from '@vicons/antd'
 import { useRoute, useRouter } from 'vue-router'
 import { useStore } from '@autoDeploy/useStore'
 import {
@@ -86,7 +87,12 @@ const statusCol = <T extends Record<string, any>>(
     if (row[key] === "running") refreshTable.value = true;
     return (
       <NTag round type={status.type as any} size="small" class={status.type as any}>
-        {status.text}
+        <NFlex align="center" size={4} wrap={false}>
+          {row[key] === "running" && (
+            <NIcon size={14} component={LoadingOutlined} class="animate-spin" />
+          )}
+          {status.text}
+        </NFlex>
       </NTag>
     );
   },
@@ -286,7 +292,7 @@ export const useController = () => {
   ];
 
   // 表格实例
-  const { TableComponent, PageComponent, loading, param, fetch } = useListTable<
+  const { TableComponent, PageComponent, loading, param, fetch, data } = useListTable<
     WorkflowItem,
     WorkflowListParams
   >({
@@ -306,18 +312,48 @@ export const useController = () => {
     },
   });
 
-  // 节流渲染
-  const throttleFn = useThrottleFn(() => {
-    setTimeout(() => {
-      fetch();
-      refreshTable.value = false;
+  /**
+   * 仅同步执行状态和最近执行时间，不重新加载整张表格。
+   */
+  const refreshWorkflowStatuses = async () => {
+    const { list } = await fetchWorkflowList({ ...param.value });
+    const latestById = new Map(list.map((item) => [String(item.id), item]));
+    for (const row of data.value.list) {
+      const latest = latestById.get(String(row.id));
+      if (!latest) continue;
+      row.last_run_status = latest.last_run_status;
+      row.last_run_time = latest.last_run_time;
+    }
+  };
+
+  // 运行中的工作流只轮询状态列，不重新加载整张表格。
+  let statusRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let statusRefreshing = false;
+  const scheduleStatusRefresh = () => {
+    if (statusRefreshTimer || statusRefreshing) return;
+    statusRefreshTimer = setTimeout(async () => {
+      statusRefreshTimer = null;
+      statusRefreshing = true;
+      try {
+        await refreshWorkflowStatuses();
+      } finally {
+        statusRefreshing = false;
+        refreshTable.value = false;
+        if (data.value.list.some((row) => row.last_run_status === "running")) {
+          scheduleStatusRefresh();
+        }
+      }
     }, 1000);
-  }, 100);
+  };
+  onScopeDispose(() => {
+    if (statusRefreshTimer) clearTimeout(statusRefreshTimer);
+    statusRefreshTimer = null;
+  });
 
   watch(
     () => refreshTable.value,
     (val) => {
-      if (val) throttleFn();
+      if (val) scheduleStatusRefresh();
     }
   );
 
@@ -349,13 +385,15 @@ export const useController = () => {
    * @description 执行工作流
    * @param {WorkflowItem} workflow - 工作流对象
    */
-  const handleExecuteWorkflow = async ({ name, id }: WorkflowItem) => {
+  const handleExecuteWorkflow = async (workflow: WorkflowItem) => {
+    const { name, id } = workflow;
     useDialog({
       title: $t("t_13_1745215915455"),
       content: $t("t_2_1745227839794", { name }),
       onPositiveClick: async () => {
-        await executeExistingWorkflow(id);
-        await fetch();
+        if (!(await executeExistingWorkflow(id))) return;
+        workflow.last_run_status = "running";
+        refreshTable.value = true;
       },
     });
   };
