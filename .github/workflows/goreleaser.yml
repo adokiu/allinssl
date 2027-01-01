@@ -1,73 +1,36 @@
-name: Release
+name: goreleaser
 
 on:
   push:
     tags:
-      - "v*"
-  workflow_dispatch:
+      - '*'
 
 permissions:
   contents: write
 
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   goreleaser:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      TURBO_TELEMETRY_DISABLED: "1"
     steps:
-      - name: Checkout
+      -
+        name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Set up Go
+      -
+        name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: true
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.14.0
-          run_install: false
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: pnpm install --no-frozen-lockfile
-
-      - name: Build frontend packages and app
-        working-directory: frontend
-        run: pnpm build
-
-      - name: Embed frontend build into Go binary
-        shell: bash
-        run: |
-          set -euo pipefail
-          dist=frontend/apps/allin-ssl/dist
-          test -f "$dist/index.html"
-          rm -rf static/build/static/js static/build/static/css static/build/static/png
-          cp "$dist/index.html" static/build/index.html
-          cp "$dist/favicon.ico" static/build/favicon.ico
-          cp -R "$dist/static/." static/build/static/
-          test -s static/build/index.html
-          grep -q '/static/js/main-' static/build/index.html
-
-      - name: Run GoReleaser
+      -
+        name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v6
         with:
+          # either 'goreleaser' (default) or 'goreleaser-pro'
           distribution: goreleaser
-          version: "~> v2"
-          args: ${{ github.event_name == 'workflow_dispatch' && 'release --snapshot --clean' || 'release --clean' }}
+          version: latest
+          args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Your GoReleaser Pro key, if you are using the 'goreleaser-pro' distribution
+          # GORELEASER_KEY: ${{ secrets.GORELEASER_KEY }}
