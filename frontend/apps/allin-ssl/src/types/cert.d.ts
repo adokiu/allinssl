@@ -78,35 +78,6 @@ export interface DownloadCertResponse extends AxiosResponseData {
 }
 
 /**
- * @description 商业证书产品条目类型
- */
-export interface ProductItem {
-	pid: number
-	brand: string
-	type: string
-	add_price: number
-	other_price: number
-	title: string
-	code: string
-	num: number
-	price: number
-	discount: number
-	ipssl?: number
-	state: number
-	install_price: number
-	src_price: number
-}
-
-/**
- * @description 商业证书产品按类型分类的集合
- */
-export interface ProductsType {
-	dv: ProductItem[]
-	ov: ProductItem[]
-	ev: ProductItem[]
-}
-
-/**
  * @description 免费证书产品条目类型
  */
 export interface FreeProductItem {

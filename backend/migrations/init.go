@@ -64,7 +64,10 @@ func init() {
 	    type        TEXT    not null,
 	    create_time TEXT,
 	    update_time TEXT,
-	    name        TEXT    not null
+	    name        TEXT    not null,
+	    health_status    TEXT NOT NULL DEFAULT '',
+	    health_test_time TEXT NOT NULL DEFAULT '',
+	    health_error     TEXT NOT NULL DEFAULT ''
 	);
 	
 	create table IF NOT EXISTS access_type
@@ -149,6 +152,9 @@ func init() {
 	);
 
 	`)
+	if err = ensureAccessHealthColumns(db); err != nil {
+		fmt.Println("授权API健康状态字段迁移失败:", err)
+	}
 	insertDefaultData(db, "access_type", `
 	INSERT INTO access_type (name, type) VALUES ('aliyun', 'dns');
 	INSERT INTO access_type (name, type) VALUES ('tencentcloud', 'dns');

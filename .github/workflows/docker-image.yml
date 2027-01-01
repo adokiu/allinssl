@@ -7,7 +7,36 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TURBO_TELEMETRY_DISABLED: "1"
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.14.0
+          run_install: false
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --no-frozen-lockfile
+      - name: Build frontend packages and app
+        working-directory: frontend
+        run: pnpm build
+      - name: Embed frontend build
+        shell: bash
+        run: |
+          set -euo pipefail
+          dist=frontend/apps/allin-ssl/dist
+          test -f "$dist/index.html"
+          rm -rf static/build/static/js static/build/static/css static/build/static/png
+          cp "$dist/index.html" static/build/index.html
+          cp "$dist/favicon.ico" static/build/favicon.ico
+          cp -R "$dist/static/." static/build/static/
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
       - name: Login to Docker Hub
@@ -28,6 +57,7 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
+          context: .
           platforms: |
             linux/amd64
             linux/arm64

@@ -2,12 +2,18 @@ import { defineComponent, reactive, ref, type PropType } from 'vue'
 import { useClipboard } from '@vueuse/core'
 import { NAlert, NButton, NFlex, NForm, NFormItem, NInput, NModal, NText, useMessage, type FormInst, type InputInst } from 'naive-ui'
 import { $t } from '@locales/index'
-import type { CertItem, UploadCertParams } from '@/types/cert'
+import type { UploadCertParams } from '@/types/cert'
 import { useStore } from '../useStore'
+
+export interface CertificateViewData {
+	domains: string
+	cert: string
+	key: string
+}
 
 export type CertPanel =
 	| { mode: 'upload' }
-	| { mode: 'view', row: CertItem }
+	| { mode: 'view', row: CertificateViewData }
 	| { mode: 'delete', ids: string[], domain?: string }
 
 export default defineComponent({

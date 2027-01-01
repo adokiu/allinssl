@@ -8,6 +8,7 @@ import {
 	NFormItem,
 	NFormItemGi,
 	NGrid,
+	NIcon,
 	NInput,
 	NInputNumber,
 	NSelect,
@@ -35,6 +36,7 @@ import { useStore } from './useStore'
 import { ApiProjectConfig } from '@config/data'
 import type {
   AccessItem,
+  AccessHealthResult,
   AccessListParams,
   AddAccessParams,
   SshAccessConfig,
@@ -59,8 +61,8 @@ import type {
   SpaceshipAccessConfig,
   BTDomainAccessConfig,
 } from "@/types/access";
-import type { VNode, Ref } from "vue";
-import { testAccess, getPlugins } from "@/api/access";
+import type { VNode, Ref, ComputedRef } from "vue";
+import { testAccess, getPlugins, getAccessAllList } from "@/api/access";
 // import { useLocalStorage } from '@vueuse/core'
 
 import ApiManageForm from "./components/ApiManageModel";
@@ -68,6 +70,7 @@ import SvgIcon from "@components/svgIcon";
 import TypeIcon from "@components/typeIcon";
 import { noSideSpace } from "@lib/utils";
 import { JSX } from "vue/jsx-runtime";
+import { CheckCircleFilled, CloseCircleFilled, LoadingOutlined } from '@vicons/antd'
 
 /**
  * 授权API管理控制器接口
@@ -93,7 +96,51 @@ interface AuthApiManageControllerExposes {
   batchActionRef: Ref<string>;
   handleCheck: (rowKeys: (string | number)[]) => void;
   handleBatchAction: () => void;
+  handleTestAllAccess: () => Promise<void>;
+  testingAllAccess: Ref<boolean>;
+  hasTestingAccess: ComputedRef<boolean>;
 }
+
+type AccessHealthStatus = 'testing' | 'success' | 'failed';
+
+const accessHealthStatusConfig = {
+  testing: { icon: LoadingOutlined, label: '测试中', color: 'var(--app-info, #8FBFFF)', spinning: true },
+  success: { icon: CheckCircleFilled, label: '测试成功', color: 'var(--app-success, #65D5A2)', spinning: false },
+  failed: { icon: CloseCircleFilled, label: '测试失败', color: 'var(--app-error, #FF838B)', spinning: false },
+} as const;
+
+const renderAccessHealthStatus = (row: AccessItem, testing: boolean, latestResult?: AccessHealthResult) => {
+  const persistedStatusValue = latestResult?.health_status || row.health_status;
+  const persistedStatus = persistedStatusValue === 'success' || persistedStatusValue === 'failed' ? persistedStatusValue : undefined;
+  const status: AccessHealthStatus | undefined = testing ? 'testing' : persistedStatus;
+  if (!status) return <span class="text-[var(--app-text-3,#B3B1AE)]">-</span>;
+  const item = accessHealthStatusConfig[status];
+  const testTime = status === 'testing' ? '' : latestResult?.health_test_time || row.health_test_time;
+  const error = status === 'failed' ? latestResult?.health_error || row.health_error : '';
+  return (
+    <NTooltip
+      v-slots={{
+        trigger: () => (
+          <span class="inline-flex items-center justify-center" role="img" aria-label={item.label}>
+            <NIcon
+              component={item.icon}
+              size={18}
+              color={item.color}
+              class={item.spinning ? 'animate-spin' : undefined}
+            />
+          </span>
+        ),
+        default: () => (
+          <div class="flex flex-col gap-1">
+            <span>{item.label}</span>
+            {testTime && <span>测试时间：{testTime}</span>}
+            {error && <span class="max-w-[360px] whitespace-pre-wrap break-words">失败原因：{error}</span>}
+          </div>
+        ),
+      }}
+    />
+  );
+};
 
 /**
  * API表单控制器接口
@@ -127,6 +174,10 @@ const { handleError } = useError();
 export const useController = (): AuthApiManageControllerExposes => {
   const checkedRowKeysRef = ref<(string | number)[]>([]);
   const batchActionRef = ref('delete');
+  const testingAccessIds = ref<Record<string, boolean>>({});
+  const accessHealthResults = ref<Record<string, AccessHealthResult>>({});
+  const testingAllAccess = ref(false);
+  const hasTestingAccess = computed(() => Object.keys(testingAccessIds.value).length > 0);
   const handleCheck = (rowKeys: (string | number)[]) => {
     checkedRowKeysRef.value = rowKeys;
   };
@@ -146,13 +197,57 @@ export const useController = (): AuthApiManageControllerExposes => {
    * 测试授权API
    * @param {AccessItem} row - 授权API信息
    */
+  const runAccessTest = async (id: string, type: string): Promise<void> => {
+    const { fetch: runTest, message } = testAccess({ id, type });
+    message.value = true;
+    const result = await runTest();
+    if (result?.data) {
+      accessHealthResults.value[id] = result.data;
+    }
+  };
+
   const handleTestAccess = async (row: AccessItem): Promise<void> => {
+    if (testingAccessIds.value[row.id]) return;
+    testingAccessIds.value[row.id] = true;
     try {
-      const { fetch, message } = testAccess({ id: row.id, type: row.type });
-      message.value = true;
-      await fetch();
+      await runAccessTest(row.id, row.type);
     } catch (error) {
       handleError(error);
+    } finally {
+      delete testingAccessIds.value[row.id];
+    }
+  };
+
+  /**
+   * 并行测试所有授权API
+   */
+  const handleTestAllAccess = async (): Promise<void> => {
+    if (testingAllAccess.value || hasTestingAccess.value) return;
+    testingAllAccess.value = true;
+    try {
+      const result = await getAccessAllList({ type: '' }).fetch();
+      const accessList = result?.data || [];
+      if (accessList.length === 0) return;
+      for (const item of accessList) {
+        testingAccessIds.value[String(item.id)] = true;
+      }
+      await Promise.allSettled(
+        accessList.map(async (item) => {
+          const id = String(item.id);
+          try {
+            await runAccessTest(id, item.type);
+          } catch (error) {
+            handleError(error);
+          } finally {
+            delete testingAccessIds.value[id];
+          }
+        })
+      );
+    } catch (error) {
+      handleError(error);
+    } finally {
+      testingAccessIds.value = {};
+      testingAllAccess.value = false;
     }
   };
 
@@ -208,6 +303,13 @@ export const useController = (): AuthApiManageControllerExposes => {
       width: 180,
     },
     {
+      title: '健康状态',
+      key: "health_status",
+      width: 110,
+      align: "center",
+      render: (row) => renderAccessHealthStatus(row, !!testingAccessIds.value[row.id], accessHealthResults.value[row.id]),
+    },
+    {
       title: $t("t_8_1745215914610"),
       key: "actions",
       width: 200,
@@ -222,6 +324,7 @@ export const useController = (): AuthApiManageControllerExposes => {
               secondary
 			  type="primary"
 			  class="table-action-btn"
+              disabled={!!testingAccessIds.value[row.id]}
               onClick={() => handleTestAccess(row)}
             >
               {$t("t_16_1746676855270")}
@@ -343,6 +446,9 @@ export const useController = (): AuthApiManageControllerExposes => {
     batchActionRef,
     handleCheck,
     handleBatchAction,
+    handleTestAllAccess,
+    testingAllAccess,
+    hasTestingAccess,
   };
 };
 

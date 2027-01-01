@@ -238,9 +238,10 @@ func ListLeafCerts(caId int64, search string, p, limit int64) ([]map[string]inte
 	var limits []int64
 
 	sql := `
-	select leaf.*, ca.name as ca_name, ca.cn as ca_cn 
+	select leaf.*, ca.name as ca_name, ca.cn as ca_cn, ca.cert as ca_cert, root_ca.cert as root_cert
 	from leaf
 	left join ca on leaf.ca_id = ca.id
+	left join ca root_ca on ca.root_id = root_ca.id
 	where 1=1
 `
 	// 拼接查询条件
@@ -275,7 +276,29 @@ func ListLeafCerts(caId int64, search string, p, limit int64) ([]map[string]inte
 		count = countResult[0]["count"].(int64)
 	}
 
+	for _, item := range data {
+		leafCert, _ := item["cert"].(string)
+		issuerCert, _ := item["ca_cert"].(string)
+		rootCert, _ := item["root_cert"].(string)
+		item["fullchain"] = joinPEMCertificates(leafCert, issuerCert, rootCert)
+		delete(item, "ca_cert")
+		delete(item, "root_cert")
+	}
+
 	return data, int(count), nil
+}
+
+func joinPEMCertificates(certificates ...string) string {
+	parts := make([]string, 0, len(certificates))
+	for _, certificate := range certificates {
+		if certificate = strings.TrimSpace(certificate); certificate != "" {
+			parts = append(parts, certificate)
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return strings.Join(parts, "\n") + "\n"
 }
 
 func DeleteLeafCert(id string) error {

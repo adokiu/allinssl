@@ -308,6 +308,27 @@ func TestAccess(c *gin.Context) {
 		return
 	}
 
+	saveResult := func(status, reason string) (map[string]any, bool) {
+		testTime, err := access.UpdateAccessHealth(form.ID, status, reason)
+		if err != nil {
+			public.FailMsg(c, "保存测试结果失败："+err.Error())
+			return nil, false
+		}
+		return map[string]any{
+			"health_status":    status,
+			"health_test_time": testTime,
+			"health_error":     reason,
+		}, true
+	}
+	respondFailed := func(reason string) {
+		data, ok := saveResult(access.TestStatusFailed, reason)
+		if !ok {
+			return
+		}
+		c.JSON(200, public.Response{Code: 500, Count: 0, Data: data, Message: reason, Status: false})
+		c.Abort()
+	}
+
 	var result error
 	switch form.Type {
 	case "btwaf":
@@ -331,16 +352,20 @@ func TestAccess(c *gin.Context) {
 	case "baidu":
 		result = deploy.BaiduyunAPITest(form.ID)
 	default:
-		public.FailMsg(c, "不支持测试的提供商")
+		respondFailed("不支持测试的提供商")
 		return
 	}
 
 	if result != nil {
-		public.FailMsg(c, result.Error())
+		respondFailed(result.Error())
 		return
 	}
 
-	public.SuccessMsg(c, "请求测试成功！")
+	data, ok := saveResult(access.TestStatusSuccess, "")
+	if !ok {
+		return
+	}
+	c.JSON(200, public.Response{Code: 200, Count: 0, Data: data, Message: "请求测试成功！", Status: true})
 	return
 }
 

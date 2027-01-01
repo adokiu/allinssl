@@ -229,6 +229,10 @@ export interface GetLeafCertListResponse {
 		expires_at: string;
 		/** 状态 */
 		status: string;
+		/** 包含完整证书链的 PEM */
+		fullchain?: string;
+		cert?: string;
+		key?: string;
 	}>;
 }
 

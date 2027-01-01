@@ -7,6 +7,7 @@ import BaseComponent from "@components/BaseLayout";
 import { ListBatchActions } from "@components/ListControls";
 import EmptyState from "@components/TableEmptyState";
 import { useStore } from "./useStore";
+import CertificateDialog from "../certManage/components/CertificateDialog";
 
 export default defineComponent({
 	name: "PrivateCaCert",
@@ -20,6 +21,10 @@ export default defineComponent({
 			getRowClassName,
 			openCreateLeafCertModal,
 			handleCaIdChange,
+			viewCert,
+			showViewDialog,
+			closeViewCertDialog,
+			clearViewCert,
 		} = useController();
 		const { intermediateCaList, getIntermediateCaList } = useStore();
 
@@ -98,6 +103,21 @@ export default defineComponent({
             }}
           ></BaseComponent>
         </div>
+        {viewCert.value && (
+          <CertificateDialog
+            panel={{
+              mode: "view",
+              row: {
+                domains: viewCert.value.cn,
+                cert: viewCert.value.fullchain || viewCert.value.cert,
+                key: viewCert.value.key,
+              },
+            }}
+            show={showViewDialog.value}
+            onClose={closeViewCertDialog}
+            onAfterLeave={clearViewCert}
+          />
+        )}
       </div>
     );
 	},

@@ -157,6 +157,18 @@ export default defineConfig({
         secure: false, // 如果是https接口，需要配置这个参数
         ws: false, // 是否启用websocket
       },
+      "/v1": {
+        target: "http://127.0.0.1:8888",
+        changeOrigin: true,
+        secure: false,
+        ws: false,
+      },
+      "/static": {
+        target: "http://127.0.0.1:8888",
+        changeOrigin: true,
+        secure: false,
+        ws: false,
+      },
     },
   },
   test: {

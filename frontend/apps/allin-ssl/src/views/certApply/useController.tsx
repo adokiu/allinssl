@@ -17,35 +17,11 @@ const { handleError } = useError()
  * @returns {object} store - 返回store对象
  */
 export const useController = () => {
-	const {
-		test,
-		handleTest,
-		activeMainTab,
-		activeTab,
-		mainTabOptions,
-		typeOptions,
-		sslTypeList,
-		sslTypeDescriptions,
-		freeProducts,
-		filteredProducts,
-	} = useStore()
+	const { freeProducts } = useStore()
 
 	// const dialog = useDialog()
 
 	// -------------------- 业务逻辑 --------------------
-	// 处理商业产品购买按钮点击
-	const handleBuyProduct = () => {
-		// 跳转到堡塔官网SSL证书购买页面
-		window.open('https://www.bt.cn/new/ssl.html', '_blank')
-	}
-
-	// 格式化价格显示
-	const formatPrice = (price: number) => {
-		return Math.floor(price)
-			.toString()
-			.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-	}
-
 	/**
 	 * @description 打开申请弹窗
 	 */
@@ -60,19 +36,8 @@ export const useController = () => {
 	}
 
 	return {
-		test,
-		handleTest,
-		activeMainTab,
-		activeTab,
-		mainTabOptions,
-		typeOptions,
-		sslTypeList,
-		sslTypeDescriptions,
 		freeProducts,
-		filteredProducts,
-		handleBuyProduct,
 		handleOpenApplyModal,
-		formatPrice,
 	}
 }
 

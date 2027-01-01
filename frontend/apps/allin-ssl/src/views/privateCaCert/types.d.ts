@@ -16,6 +16,9 @@ export interface CertItem {
 	not_after: string;
 	status: string;
 	ca_cn: string;
+	cert: string;
+	fullchain?: string;
+	key: string;
 }
 
 // 表格查询参数

@@ -7,6 +7,11 @@ import (
 	"time"
 )
 
+const (
+	TestStatusSuccess = "success"
+	TestStatusFailed  = "failed"
+)
+
 func GetSqlite() (*public.Sqlite, error) {
 	s, err := public.NewSqlite("data/data.db", "")
 	if err != nil {
@@ -131,6 +136,25 @@ func UpdateAccess(id, config, name string) error {
 		return err
 	}
 	return nil
+}
+
+// UpdateAccessHealth 保存最近一次授权API测试的结果、测试时间和失败原因。
+func UpdateAccessHealth(id, status, reason string) (string, error) {
+	s, err := GetSqlite()
+	if err != nil {
+		return "", err
+	}
+	defer s.Close()
+	testTime := time.Now().Format("2006-01-02 15:04:05")
+	_, err = s.Where("id = ?", []interface{}{id}).Update(map[string]any{
+		"health_status":    status,
+		"health_test_time": testTime,
+		"health_error":     reason,
+	})
+	if err != nil {
+		return "", err
+	}
+	return testTime, nil
 }
 
 func DelAccess(id string) error {

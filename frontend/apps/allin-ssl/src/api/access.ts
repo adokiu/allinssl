@@ -18,6 +18,7 @@ import type {
 	EabGetAllListResponse,
 	// 新增类型
 	TestAccessParams,
+	TestAccessResponse,
 	GetSitesParams,
 	GetSitesResponse,
 	GetPluginsActionsParams,
@@ -122,8 +123,8 @@ export const getAllEabList = (
  * @param {TestAccessParams} [params] 请求参数
  * @returns {useAxiosReturn<AxiosResponseData, TestAccessParams>} 测试授权的组合式 API 调用封装。包含响应数据、加载状态及执行函数。
  */
-export const testAccess = (params?: TestAccessParams): useAxiosReturn<AxiosResponseData, TestAccessParams> =>
-	useApi<AxiosResponseData, TestAccessParams>('/v1/access/test_access', params)
+export const testAccess = (params?: TestAccessParams): useAxiosReturn<TestAccessResponse, TestAccessParams> =>
+	useApi<TestAccessResponse, TestAccessParams>('/v1/access/test_access', params)
 
 /**
  * @description 获取网站列表
@@ -149,6 +150,5 @@ export const getPluginsActions = (
 	params: GetPluginsActionsParams,
 ): useAxiosReturn<GetPluginsActionsResponse, GetPluginsActionsParams> =>
 	useApi<GetPluginsActionsResponse, GetPluginsActionsParams>('/v1/access/get_plugin_actions', params)
-
 
 

@@ -38,6 +38,20 @@ export const useController = () => {
     useStore();
 
   const checkedRowKeysRef = ref<string[]>([]);
+  const viewCert = ref<CertItem | null>(null);
+  const showViewDialog = ref(false);
+
+  const openViewCertDialog = async (row: CertItem) => {
+    viewCert.value = row;
+    await nextTick();
+    showViewDialog.value = true;
+  };
+  const closeViewCertDialog = () => {
+    showViewDialog.value = false;
+  };
+  const clearViewCert = () => {
+    viewCert.value = null;
+  };
 
   // 获取状态标签类型和文本
   const getStatusInfo = (notAfter: string) => {
@@ -201,9 +215,19 @@ export const useController = () => {
       key: "actions",
       fixed: "right" as const,
       align: "right",
-      width: 200,
+      width: 260,
       render: (row: CertItem) => (
         <NFlex justify="end">
+          <NButton
+            size="tiny"
+            strong
+            secondary
+            type="primary"
+            class="table-action-btn"
+            onClick={() => openViewCertDialog(row)}
+          >
+            查看
+          </NButton>
           <NButton
             size="tiny"
             strong
@@ -348,6 +372,10 @@ export const useController = () => {
     openCreateLeafCertModal,
     fetch,
     handleCaIdChange,
+    viewCert,
+    showViewDialog,
+    closeViewCertDialog,
+    clearViewCert,
   };
 };
 

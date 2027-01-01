@@ -15,7 +15,19 @@ import { ListBatchActions } from '@components/ListControls'
 export default defineComponent({
 	name: 'AuthApiManage',
 	setup() {
-		const { TableComponent, PageComponent, SearchComponent, openAddForm, checkedRowKeysRef, batchActionRef, handleCheck, handleBatchAction } = useController()
+		const {
+			TableComponent,
+			PageComponent,
+			SearchComponent,
+			openAddForm,
+			checkedRowKeysRef,
+			batchActionRef,
+			handleCheck,
+			handleBatchAction,
+			handleTestAllAccess,
+			testingAllAccess,
+			hasTestingAccess,
+		} = useController()
 		const cssVar = useThemeCssVar(['contentPadding', 'borderColor', 'headerHeight', 'iconColorHover'])
 
 		return () => (
@@ -24,9 +36,21 @@ export default defineComponent({
 					<BaseComponent
 						v-slots={{
 							headerLeft: () => (
-								<NButton type="primary" size="medium" class="gradient-primary-btn px-5" onClick={openAddForm}>
-									{$t('t_0_1745289355714')}
-								</NButton>
+								<div class="flex items-center gap-3">
+									<NButton type="primary" size="medium" class="gradient-primary-btn px-5" onClick={openAddForm}>
+										{$t('t_0_1745289355714')}
+									</NButton>
+									<NButton
+										type="primary"
+										secondary
+										size="medium"
+										loading={testingAllAccess.value}
+										disabled={hasTestingAccess.value}
+										onClick={handleTestAllAccess}
+									>
+										全部测试
+									</NButton>
+								</div>
 							),
 							headerRight: () => <SearchComponent class="header-search" size="medium" placeholder={$t('t_0_1745289808449')} />,
 							content: () => (

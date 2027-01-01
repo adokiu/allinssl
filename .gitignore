@@ -9,3 +9,5 @@
 *.syso
 /plugins
 /docs
+/allinssl
+/allinssl.next

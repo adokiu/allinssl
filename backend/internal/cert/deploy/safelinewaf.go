@@ -115,8 +115,8 @@ func RequestSafeLineWaf(data *map[string]any, method, providerID, requestUrl str
 	if err != nil {
 		return nil, fmt.Errorf("返回值解析失败: %v", err)
 	}
-	if res["msg"].(string) != "" {
-		return nil, fmt.Errorf("请求出错: %s", res["msg"].(string))
+	if msg, ok := res["msg"].(string); ok && msg != "" {
+		return nil, fmt.Errorf("请求出错: %s", msg)
 	}
 	return res, nil
 }
@@ -131,7 +131,11 @@ func GetSafeLineWafSiteList(page int, pageSize int, siteName string, providerId 
 	if !ok {
 		return nil, fmt.Errorf("雷池WAF站点列表响应格式错误")
 	}
-	return data["data"].([]any), nil
+	sites, ok := data["data"].([]any)
+	if !ok {
+		return nil, fmt.Errorf("雷池WAF站点列表响应格式错误")
+	}
+	return sites, nil
 }
 
 func matchSafeLineSiteByColumn(siteList []any, column string, keyword string) (siteInfo map[string]any) {
@@ -200,6 +204,9 @@ func DeploySafeLineWaf(cfg map[string]any) error {
 	}
 
 	certId, err := uploadSafeLineCert(0, keyPem, certPem, providerID)
+	if err != nil {
+		return fmt.Errorf("上传证书到雷池WAF失败: %w", err)
+	}
 	data := map[string]any{
 		"cert_id": certId,
 	}
@@ -239,8 +246,8 @@ func DeploySafeLineWafSite(cfg map[string]any, logger *public.Logger) error {
 		return fmt.Errorf("参数错误：siteName")
 	}
 	siteList, err := GetSafeLineWafSiteList(1, 100, siteName, providerID)
-	if siteList == nil || err != nil {
-		return fmt.Errorf("雷池WAF找不到网站名称：%s", siteName)
+	if err != nil {
+		return fmt.Errorf("雷池WAF授权API请求失败：%w", err)
 	}
 	//通过应用名名匹配
 	siteInfo := matchSafeLineSiteByColumn(siteList, "comment", siteName)
@@ -262,7 +269,7 @@ func DeploySafeLineWafSite(cfg map[string]any, logger *public.Logger) error {
 		logger.Debug(fmt.Sprintf("网站已启用SSL 证书ID：%d 更新证书中...", int(certId)))
 		_, err := uploadSafeLineCert(certId, keyPem, certPem, providerID)
 		if err != nil {
-			return fmt.Errorf("网站%s证书更新成功...：%s", siteName, err.Error())
+			return fmt.Errorf("网站%s证书更新失败：%s", siteName, err.Error())
 		}
 	}
 

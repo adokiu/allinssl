@@ -16,6 +16,16 @@ export interface AccessItem {
 	create_time: string
 	update_time: string
 	config: string
+	health_status?: '' | 'success' | 'failed'
+	health_test_time?: string
+	health_error?: string
+}
+
+/** 授权API最近一次健康测试结果 */
+export interface AccessHealthResult {
+	health_status: 'success' | 'failed'
+	health_test_time: string
+	health_error: string
 }
 
 /** 授权列表响应 */
@@ -472,6 +482,9 @@ export interface TestAccessParams {
 	id: string
 	type: string
 }
+
+/** 授权API测试结果响应 */
+export interface TestAccessResponse extends AxiosResponseData<AccessHealthResult> {}
 
 /**
  * 网站列表的请求参数

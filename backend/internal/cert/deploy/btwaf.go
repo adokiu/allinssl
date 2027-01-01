@@ -95,12 +95,19 @@ func GetBTWafSiteList(page int, pageSize int, siteName string, providerId string
 		"site_name": siteName,
 	}
 	response, err := RequestBtWaf(&data, "POST", providerId, "api/wafmastersite/get_site_list")
-	res := response["res"].(map[string]any)
 	if err != nil {
 		return nil, err
 	}
+	res, ok := response["res"].(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("宝塔WAF站点列表响应格式错误")
+	}
+	list, ok := res["list"].([]any)
+	if !ok {
+		return nil, fmt.Errorf("宝塔WAF站点列表响应格式错误")
+	}
 
-	return res["list"].([]any), nil
+	return list, nil
 }
 
 // btwaf不支持通过API设置SSL
@@ -169,12 +176,16 @@ func DeployBtWafSite(cfg map[string]any) error {
 
 	siteId := ""
 	sitelist, err := GetBTWafSiteList(1, 100, siteName, providerID)
-	if len(sitelist) != 0 && err == nil {
-		for _, site := range sitelist {
-			siteInfo := site.(map[string]any)
-			if siteName == siteInfo["site_name"].(string) {
-				siteId = siteInfo["site_id"].(string)
-			}
+	if err != nil {
+		return fmt.Errorf("宝塔WAF授权API请求失败：%w", err)
+	}
+	for _, site := range sitelist {
+		siteInfo, ok := site.(map[string]any)
+		if !ok {
+			continue
+		}
+		if siteName == siteInfo["site_name"] {
+			siteId, _ = siteInfo["site_id"].(string)
 		}
 	}
 	if siteId == "" {
